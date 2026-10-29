@@ -8,6 +8,7 @@
     }
   },
   "env": {
+    "CLAUDE_CODE_THRIFTY_SONIC": "0",
     "GOPATH": "/tmp/claude/go",
     "GOCACHE": "/tmp/claude/cache/go-build",
     "XDG_CACHE_HOME": "/tmp/claude/cache"
