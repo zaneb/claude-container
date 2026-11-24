@@ -2,10 +2,7 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
-    "excludedCommands": ["sudo dnf install *"],
-    "filesystem": {
-        "denyRead": ["~/.config/gcloud"]
-    }
+    "excludedCommands": ["sudo dnf install *"]
   },
   "env": {
     "CLAUDE_CODE_THRIFTY_SONIC": "0",

@@ -1,10 +1,10 @@
 Claude Code in a Container
 ==========================
 
-This project allows you to run Claude Code, configured to use models via
-Vertex, inside a Podman container with SELinux isolation. This means that only
-the files on your current project are available to Claude; it has no ability to
-either see other files or modify your system.
+This project allows you to run Claude Code inside a Podman container with
+SELinux isolation. This means that only the files on your current project are
+available to Claude; it has no ability to either see other files or modify your
+system.
 
 In addition, Claude is configured to use its own sandbox, which blocks the Bash
 tool from writing to files outside of your project, in exchange for not
@@ -63,12 +63,14 @@ eliminating all permissions checks.
 Installation
 ------------
 
-First, you must log in to GCloud to provide access to Vertex by doing:
+First you must create a Podman Secret for your API key. Copy it and then run:
 
 ```
-gcloud auth application-default login
-gcloud auth application-default set-quota-project ...
+podman secret create --replace claude-api-key <(wl-paste)
 ```
+
+If you are using an API gateway, set the environment variable
+`ANTHROPIC_BASE_URL` e.g. in your `~/.bashrc` file.
 
 The easiest way to run Claude is to add an alias in your `~/.bashrc` file:
 
