@@ -26,10 +26,15 @@ if [ -f .git ]; then
     extra_volumes+=(-v "${gitdir}:${gitdir}:z")
 fi
 
+if [ -n "${ANTHROPIC_BASE_URL}" ]; then
+    CLAUDE_CODE_AUTO_MODE_SERVER=${CLAUDE_CODE_AUTO_MODE_SERVER:-0}
+fi
+
 exec podman run -i -t --tz=local \
     --name="claude-${proj_name}" --rm \
     --log-driver=none \
     --env ANTHROPIC_BASE_URL \
+    --env CLAUDE_CODE_AUTO_MODE_SERVER \
     --cpus=8 \
     --memory=8g \
     --secret claude-api-key,type=env,target=ANTHROPIC_API_KEY \

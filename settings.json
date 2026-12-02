@@ -6,6 +6,7 @@
   },
   "env": {
     "CLAUDE_CODE_THRIFTY_SONIC": "0",
+    "CLAUDE_CODE_AUTO_MODE_MODEL": "claude-haiku-5-5",
     "GOPATH": "/tmp/claude/go",
     "GOCACHE": "/tmp/claude/cache/go-build",
     "XDG_CACHE_HOME": "/tmp/claude/cache"
