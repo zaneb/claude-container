@@ -62,4 +62,17 @@ assert_eq "0" "${status}" "no arguments exits 0 (exit ${status})"
 count="$(wc -l <"${buildah_log}")"
 assert_eq "1" "${count}" "buildah is called exactly once"
 
+# Case 4: --version with no value must explain itself, not exit silently.
+rm -f "${buildah_log}"
+run_build "${tmp}/c4.out" "${tmp}/c4.err" --version
+status=$?
+
+assert_eq "2" "${status}" "--version without a value exits 2 (exit ${status})"
+stderr="$(cat "${tmp}/c4.err")"
+assert_contains "${stderr}" "Missing value for --version" "stderr explains the missing value"
+assert_contains "${stderr}" "Usage:" "stderr prints a usage line"
+called=0
+[ -e "${buildah_log}" ] && called=1
+assert_eq "0" "${called}" "buildah is not called when --version has no value"
+
 test_summary

@@ -10,6 +10,11 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
     --version)
+        if [[ $# -lt 2 ]]; then
+            printf 'Missing value for --version\n' >&2
+            printf 'Usage: %s [--rebuild] [--version VERSION]\n' "$(basename "${0}")" >&2
+            exit 2
+        fi
         shift
         build_args+=(--build-arg VERSION="$1")
         shift
