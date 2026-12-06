@@ -30,10 +30,21 @@ if ! "${dry_run}"; then
     mkdir -p ~/.config/git
 fi
 
+# shellcheck source=lib/gitdir.sh
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/gitdir.sh"
+
+# A linked worktree or submodule keeps its git metadata outside the project.
+# The .git file that points there is writable by the agent, so only mount a
+# directory that validate_worktree_gitdir confirms git created for us.
 extra_volumes=()
 if [ -f .git ]; then
-    gitdir="$(realpath "$(sed -n -e 's/^gitdir: //p' .git)/../..")"
-    extra_volumes+=(-v "${gitdir}:${gitdir}:z")
+    # ~/.claude is mounted read-write below, so the agent could forge a
+    # worktree there: tell the validator to refuse anything inside it.
+    if gitdir="$(validate_worktree_gitdir "${PWD}" ~/.claude)"; then
+        extra_volumes+=(-v "${gitdir}:${gitdir}:z")
+    else
+        echo "claude-container: starting without it; git commands in the container may fail" >&2
+    fi
 fi
 
 if [ -n "${ANTHROPIC_BASE_URL}" ]; then
