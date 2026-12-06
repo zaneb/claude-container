@@ -10,4 +10,8 @@ assert_not_contains "hello" "xyz" "assert_not_contains rejects a missing substri
 assert_success "assert_success passes on exit 0" true
 assert_failure "assert_failure passes on non-zero exit" false
 
+if command -v podman >/dev/null; then
+    assert_failure "tests/run.sh blocks real podman" podman --version
+fi
+
 test_summary
