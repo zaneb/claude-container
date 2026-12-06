@@ -16,6 +16,8 @@ while [[ $# -gt 0 ]]; do
         ;;
     *)
         printf 'Invalid arg \"%s\"\n' "$1" >&2
+        printf 'Usage: %s [--rebuild] [--version VERSION]\n' "$(basename "${0}")" >&2
+        exit 2
         ;;
     esac
 done
