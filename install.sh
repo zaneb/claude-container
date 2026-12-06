@@ -30,7 +30,7 @@ case "$(uname -m)" in
         PLATFORM='linux-arm64'
         ;;
     *)
-        printf 'Unsupported architecture: %s\n' "${ARCH}" >&2
+        printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2
         exit 1
         ;;
 esac
