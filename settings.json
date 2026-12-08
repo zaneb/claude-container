@@ -2,7 +2,10 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
-    "excludedCommands": ["sudo dnf install *"]
+    "excludedCommands": ["sudo dnf install *"],
+    "filesystem": {
+        "denyRead": ["~/.claude"]
+    }
   },
   "env": {
     "CLAUDE_CODE_THRIFTY_SONIC": "0",
