@@ -93,6 +93,39 @@ To select a particular version of Claude Code, pass `--version ${version}`. As
 well as an explicit version number, you can pass `stable` or `latest`. The
 default is `stable`.
 
+Git worktrees and submodules
+----------------------------
+
+For a linked worktree or a submodule, the project's `.git` is a file that
+points at git metadata stored elsewhere. The launcher mounts that directory
+only after checking that git really created it for this project: a worktree
+under `<repo>/.git/worktrees/` whose metadata links back to this project, or a
+submodule under `.git/modules/` whose config names this project as its
+worktree. Otherwise it prints
+`claude-container: not mounting git metadata for ...` with the reason, starts
+without it, and git commands inside the container may then fail. This stops a
+planted `.git` file from mounting and relabelling other host directories.
+
+If the `.git` file uses a relative path, git inside the container cannot find
+the metadata, because the project is mounted at `/projects/<name>` rather than
+at its host path. This affects submodules, for which git always writes
+`gitdir: ../.git/modules/<name>`, when you run claude from inside the
+submodule, and worktrees created with `git worktree add --relative-paths` or
+with `worktree.useRelativePaths=true`. The symptom inside the container is
+`fatal: gitfile does not point to a valid repository`. Upstream has the same
+limitation.
+
+For a submodule, run claude from the superproject's top directory instead; the
+relative path then stays inside the mounted project. For a worktree, convert
+the relative paths to absolute ones on the host:
+
+```
+git -c worktree.useRelativePaths=false worktree repair
+```
+
+Run this from the main repository or from the worktree. It rewrites the
+worktree's `.git` file to an absolute path.
+
 GitHub integration
 ------------------
 

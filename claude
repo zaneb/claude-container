@@ -4,51 +4,83 @@ set -e
 
 proj_name="$(basename "${PWD}")"
 
-mkdir -p ~/.claude
-if ! [ -e ~/.claude.json ]; then
-    printf '{}' >~/.claude.json
+# Set CLAUDE_CONTAINER_DRY_RUN=1 to print the podman command (one argument per
+# line) instead of running it. Nothing on the host is created or changed.
+dry_run=false
+case "${CLAUDE_CONTAINER_DRY_RUN:-0}" in
+0 | '' | false | no) ;;
+*) dry_run=true ;;
+esac
+
+if ! "${dry_run}"; then
+    mkdir -p ~/.claude
+    if ! [ -e ~/.claude.json ]; then
+        printf '{}' >~/.claude.json
+    fi
+
+    if ! podman image exists claude:latest; then
+        "$(dirname "${0}")/build-claude.sh"
+    fi
+
+    if ! podman secret exists claude-github-token; then
+        echo '' | podman secret create claude-github-token -
+    fi
+
+    # Create directory for additional git config if it doesn't exist
+    mkdir -p ~/.config/git
 fi
 
-if ! podman image exists claude:latest; then
-    "$(dirname "${0}")/build-claude.sh"
-fi
+# shellcheck source=lib/gitdir.sh
+. "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/gitdir.sh"
 
-if ! podman secret exists claude-github-token; then
-    echo '' | podman secret create claude-github-token -
-fi
-
-# Create directory for additional git config if it doesn't exist
-mkdir -p ~/.config/git
-
+# A linked worktree or submodule keeps its git metadata outside the project.
+# The .git file that points there is writable by the agent, so only mount a
+# directory that validate_worktree_gitdir confirms git created for us.
 extra_volumes=()
 if [ -f .git ]; then
-    gitdir="$(realpath "$(sed -n -e 's/^gitdir: //p' .git)/../..")"
-    extra_volumes+=(-v "${gitdir}:${gitdir}:z")
+    # ~/.claude is mounted read-write below, so the agent could forge a
+    # worktree there: tell the validator to refuse anything inside it.
+    if gitdir="$(validate_worktree_gitdir "${PWD}" ~/.claude)"; then
+        extra_volumes+=(-v "${gitdir}:${gitdir}:z")
+    else
+        echo "claude-container: starting without it; git commands in the container may fail" >&2
+    fi
 fi
 
 if [ -n "${ANTHROPIC_BASE_URL}" ]; then
     CLAUDE_CODE_AUTO_MODE_SERVER=${CLAUDE_CODE_AUTO_MODE_SERVER:-0}
 fi
 
-exec podman run -i -t --tz=local \
-    --name="claude-${proj_name}" --rm \
-    --log-driver=none \
-    --env ANTHROPIC_BASE_URL \
-    --env CLAUDE_CODE_AUTO_MODE_SERVER \
-    --cpus=8 \
-    --memory=8g \
-    --secret claude-api-key,type=env,target=ANTHROPIC_API_KEY \
-    --secret claude-github-token,type=env,target=GH_TOKEN \
-    --userns=keep-id \
-    --security-opt 'unmask=/proc/*' \
-    --security-opt label=type:container_engine_t \
-    --mount type=tmpfs,destination=/tmp/claude,U \
-    --mount type=tmpfs,destination="/tmp/claude-$(id -ru)",U \
-    -v "${PWD}:/projects/${proj_name}:z" \
-    -w "/projects/${proj_name}" \
-    -v ~/.gitconfig:/home/claude/.gitconfig:ro,z \
-    -v ~/.config/git:/home/claude/.config/git:ro,z \
-    -v ~/.claude:/home/claude/.claude:z \
-    -v ~/.claude.json:/home/claude/.claude.json:z \
-    "${extra_volumes[@]}" \
+# Commas below are part of podman option values, not array separators.
+# shellcheck disable=SC2054
+podman_args=(
+    run -i -t --tz=local
+    --name="claude-${proj_name}" --rm
+    --log-driver=none
+    --env ANTHROPIC_BASE_URL
+    --env CLAUDE_CODE_AUTO_MODE_SERVER
+    --cpus=8
+    --memory=8g
+    --secret claude-api-key,type=env,target=ANTHROPIC_API_KEY
+    --secret claude-github-token,type=env,target=GH_TOKEN
+    --userns=keep-id
+    --security-opt 'unmask=/proc/*'
+    --security-opt label=type:container_engine_t
+    --mount type=tmpfs,destination=/tmp/claude,U
+    --mount type=tmpfs,destination="/tmp/claude-$(id -ru)",U
+    -v "${PWD}:/projects/${proj_name}:z"
+    -w "/projects/${proj_name}"
+    -v ~/.gitconfig:/home/claude/.gitconfig:ro,z
+    -v ~/.config/git:/home/claude/.config/git:ro,z
+    -v ~/.claude:/home/claude/.claude:z
+    -v ~/.claude.json:/home/claude/.claude.json:z
+    "${extra_volumes[@]}"
     localhost/claude:latest "$@"
+)
+
+if "${dry_run}"; then
+    printf '%s\n' podman "${podman_args[@]}"
+    exit 0
+fi
+
+exec podman "${podman_args[@]}"
